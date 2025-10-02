@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, minimum-scale=1.0"
+    />
+    <title>Chat App | Spring Boot + WebSocket</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+      integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw=="
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+    <style>
+      * {
+        -webkit-box-sizing: border-box;
+        -moz-box-sizing: border-box;
+        box-sizing: border-box;
+      }
+
+      html,body {
+        height: 100%;
+        overflow: hidden;
+      }
+
+      body {
+        margin: 0;
+        padding: 0;
+        font-weight: 400;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        font-size: 1rem;
+        line-height: 1.58;
+        color: #333;
+        height: 100%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .clearfix:after {
+        display: block;
+        content: "";
+        clear: both;
+      }
+
+      .hidden {
+        display: none !important;
+        visibility: hidden !important;
+      }
+
+      .form-control {
+        width: 100%;
+        min-height: 48px;
+        font-size: 15px;
+        border: 2px solid #e1e5e9;
+        border-radius: 8px;
+        padding: 12px 16px;
+        outline: none;
+        transition: all 0.3s ease;
+        background-color: #f8f9fa;
+      }
+
+      .form-control:focus {
+        border-color: #4285f4;
+        background-color: #fff;
+        box-shadow: 0 0 0 3px rgba(66, 133, 244, 0.1);
+      }
+
+      .form-control::placeholder {
+        color: #9aa0a6;
+        font-size: 14px;
+      }
+
+      .form-group {
+        margin-bottom: 20px;
+      }
+
+      .form-label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 500;
+        color: #5f6368;
+        font-size: 14px;
+      }
+
+      h1, h2, h3, h4, h5, h6 {
+        margin-top: 20px;
+        margin-bottom: 20px;
+      }
+
+      h1 {
+        font-size: 1.7em;
+      }
+
+      a {
+        color: #4285f4;
+        text-decoration: none;
+        font-size: 14px;
+      }
+
+      a:hover {
+        text-decoration: underline;
+      }
+
+      button {
+        border: none;
+        background: transparent;
+        color: white;
+        outline: none;
+        vertical-align: middle;
+        padding: 0.6rem 1rem;
+        border-radius: 8px;
+        transition: all 0.2s ease-in-out;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+      }
+
+      button.primary {
+        background: linear-gradient(135deg, #4285f4 0%, #1a73e8 100%);
+        color: #fff;
+        width: 100%;
+        padding: 12px 24px;
+        font-size: 16px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(66, 133, 244, 0.3);
+      }
+
+      button.primary:hover {
+        background: linear-gradient(135deg, #1a73e8 0%, #1557b0 100%);
+        box-shadow: 0 4px 8px rgba(66, 133, 244, 0.4);
+        transform: translateY(-1px);
+      }
+
+      #username-page {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        width: 100%;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 1000;
+      }
+
+      .username-page-container {
+        background: #fff;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        border-radius: 16px;
+        width: 100%;
+        max-width: 420px;
+        padding: 48px 40px;
+        position: relative;
+      }
+
+      .login-header {
+        text-align: center;
+        margin-bottom: 32px;
+      }
+
+      .login-icon {
+        width: 64px;
+        height: 64px;
+        background: linear-gradient(135deg, #4285f4 0%, #1a73e8 100%);
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 16px;
+        box-shadow: 0 4px 12px rgba(66, 133, 244, 0.3);
+      }
+
+      .login-icon i {
+        color: white;
+        font-size: 24px;
+      }
+
+      .login-title {
+        font-size: 24px;
+        font-weight: 600;
+        color: #202124;
+        margin: 0 0 8px 0;
+      }
+
+      .login-subtitle {
+        font-size: 14px;
+        color: #5f6368;
+        margin: 0;
+      }
+
+      .form-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 24px;
+      }
+
+      .remember-me {
+        display: flex;
+        align-items: center;
+        font-size: 14px;
+        color: #5f6368;
+      }
+
+      .remember-me input[type="checkbox"] {
+        margin-right: 8px;
+        width: 16px;
+        height: 16px;
+      }
+
+      .error-message {
+        color: #d93025;
+        font-size: 12px;
+        margin-top: 8px;
+        display: block;
+      }
+
+      .security-notice {
+        text-align: center;
+        margin-top: 24px;
+        padding-top: 20px;
+        border-top: 1px solid #e8eaed;
+      }
+
+      .security-text {
+        font-size: 12px;
+        color: #5f6368;
+        margin-bottom: 8px;
+      }
+
+      .secure-indicator {
+        display: inline-flex;
+        align-items: center;
+        font-size: 12px;
+        color: #137333;
+      }
+
+      .secure-indicator::before {
+        content: "•";
+        color: #137333;
+        margin-right: 6px;
+        font-size: 16px;
+      }
+
+      /* Chat page styles remain the same */
+      #chat-page {
+        position: fixed;
+        height: 100vh;
+        width: 100vw;
+        top: 0;
+        left: 0;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        z-index: 999;
+      }
+
+      .chat-container {
+        max-width: 900px;
+        margin-left: auto;
+        margin-right: auto;
+        box-shadow: 0 1px 11px rgba(0, 0, 0, 0.27);
+        border-radius: 5px;
+        margin-top: 30px;
+        height: calc(100% - 60px);
+        max-height: 600px;
+        position: relative;
+      }
+
+      #chat-page ul {
+        list-style-type: none;
+        margin: 0;
+        overflow: auto;
+        overflow-y: scroll;
+        padding: 0 20px 0px 20px;
+        height: calc(100% - 150px);
+      }
+
+      #chat-page #messageForm {
+        padding: 20px;
+      }
+
+      #chat-page ul li {
+        line-height: 1.5rem;
+        padding: 10px 20px;
+        margin: 0;
+      }
+
+      #chat-page ul li p {
+        margin: 0;
+      }
+
+      #chat-page .event-message {
+        width: 100%;
+        text-align: center;
+        clear: both;
+      }
+
+      #chat-page .event-message p {
+        color: #faf5f5;
+        font-size: 14px;
+        word-wrap: break-word;
+      }
+
+      #chat-page .chat-message {
+        padding-left: 68px;
+        position: relative;
+      }
+
+      #chat-page .chat-message i {
+        position: absolute;
+        width: 42px;
+        height: 42px;
+        overflow: hidden;
+        left: 10px;
+        display: inline-block;
+        vertical-align: middle;
+        font-size: 18px;
+        line-height: 42px;
+        color: #fff;
+        text-align: center;
+        border-radius: 50%;
+        font-style: normal;
+        text-transform: uppercase;
+      }
+
+      #chat-page .chat-message span {
+        color: #ffffff;
+        font-weight: 600;
+      }
+
+      #chat-page .chat-message p {
+        color: #ffffff;
+      }
+
+      #messageForm .input-group input {
+        float: left;
+        width: calc(100% - 85px);
+      }
+
+      #messageForm .input-group button {
+        float: left;
+        width: 80px;
+        height: 38px;
+        margin-left: 5px;
+      }
+
+      .chat-header {
+        text-align: center;
+        padding: 15px;
+        border-bottom: 1px solid #ffffff;
+      }
+
+      .chat-header h2 {
+        margin: 0;
+        font-weight: 500;
+        color: #ffffff;
+      }
+
+      .connecting {
+        padding-top: 5px;
+        text-align: center;
+        color: #777;
+        position: absolute;
+        top: 65px;
+        width: 100%;
+      }
+
+      li span {
+        padding: 5px 0;
+        border-radius: 5px;
+        drop-shadow: 5px;
+      }
+
+      .own-message {
+        text-align: right;
+      }
+
+      .own-message i {
+        visibility: hidden !important;
+      }
+
+      .file-input {
+        margin: 0 10px;
+        padding: 5px;
+        background-color: transparent;
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        border-radius: 4px;
+      }
+
+      .file-label {
+        color: #ffffff;
+        margin-right: 5px;
+      }
+
+      @media screen and (max-width: 730px) {
+        .chat-container {
+          margin-left: 10px;
+          margin-right: 10px;
+          margin-top: 10px;
+        }
+      }
+
+      @media screen and (max-width: 480px) {
+        .username-page-container {
+          margin: 20px;
+          padding: 32px 24px;
+        }
+
+        .chat-container {
+          height: calc(100% - 30px);
+        }
+
+        #chat-page ul {
+          height: calc(100% - 120px);
+        }
+
+        #messageForm .input-group button {
+          width: 65px;
+        }
+
+        #messageForm .input-group input {
+          width: calc(100% - 70px);
+        }
+
+        .chat-header {
+          padding: 10px;
+        }
+
+        .connecting {
+          top: 60px;
+        }
+
+        .chat-header h2 {
+          font-size: 1.1em;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>
+      <h2>Please enable JavaScript in your browser!!!</h2>
+    </noscript>
+
+    <div id="username-page">
+      <div class="username-page-container">
+        <div class="login-header">
+          <div class="login-icon">
+            <i class="fas fa-lock"></i>
+          </div>
+          <h1 class="login-title">Message Portal</h1>
+          <p class="login-subtitle">Secure Internal Messaging</p>
+        </div>
+        
+        <form id="usernameForm" name="usernameForm">
+          <div class="form-group">
+            <label class="form-label">Username</label>
+            <input
+              type="text"
+              id="name"
+              placeholder="Enter your username"
+              autocomplete="off"
+              class="form-control"
+              autofocus
+            />
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <input
+              type="password"
+              id="password"
+              placeholder="Enter your password"
+              autocomplete="off"
+              class="form-control"
+            />
+            <span id="mes" class="error-message"></span>
+          </div>
+
+          <div class="form-footer">
+            <label class="remember-me">
+              <input type="checkbox"> Remember me
+            </label>
+            <a href="#">Forgot password?</a>
+          </div>
+          
+          <div class="form-group">
+            <button type="submit" class="primary">
+              Secure Login →
+            </button>
+          </div>
+        </form>
+
+        <div class="security-notice">
+          <p class="security-text">Authorized personnel only. All activities are monitored.</p>
+          <span class="secure-indicator">Secure Connection</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="chat-page" class="hidden">
+      <button
+        onclick="location.href = location.href;"
+        style="
+          position: absolute;
+          top: 0;
+          right: 0;
+          background-color: #ff0000;
+          z-index: 999;
+        "
+      >
+        Logout
+      </button>
+      <div class="chat-container">
+        <div class="chat-header">
+          <h2>Group Chat</h2>
+        </div>
+        <div class="connecting">Connecting to the chat...</div>
+        <ul
+          id="messageArea"
+          style="
+            background-color: rgba(0, 0, 0, 0.26);
+            backdrop-filter: blur(10px);
+          "
+        ></ul>
+        <form id="messageForm" name="messageForm" nameForm="messageForm">
+          <div class="form-group">
+            <div class="input-group clearfix">
+              <input
+                type="text"
+                id="message"
+                placeholder="Message"
+                autocomplete="off"
+                autofocus
+                class="form-control"
+                style="
+                  background-color: transparent;
+                  backdrop-filter: blur(24px);
+                  color: #ffffff;
+                "
+              />
+              <label for="fileInput" class="file-label">Attach file:</label>
+              <input 
+                type="file" 
+                id="fileInput" 
+                class="file-input"
+                title="Attach a file"
+                placeholder="Choose a file"
+              />
+              <button type="submit" class="btn">
+                <i class="fa-solid fa-paper-plane"></i> Send
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+    <script src="/js/main.js"></script>
+    <script type="text/javascript">
+      window.onbeforeunload = function () {
+        return "Dude, are you sure you want to leave? Think of the kittens!";
+      };
+    </script>
+  </body>
+</html>
